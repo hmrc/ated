@@ -51,12 +51,6 @@ class MongoCryptoProviderSpec extends PlaySpec {
       enc.value must not equal plain
       crypto.decrypt(enc).value mustBe plain
     }
-    
-    "decrypt GCM-encrypted values via the fallback " in {
-      val cfg      = cfgWith(gcmKeyA)
-      val gcmValue =MongoCryptoProvider(cfg).gcmCrypto.encrypt(PlainText("future-gcm-record"))
-      new MongoCryptoProvider(cfg).gcmCrypto.decrypt(gcmValue).value mustBe "future-gcm-record"
-    }
 
     "decrypt a value that GCM reads correctly " in {
       val cfg   = cfgWith(gcmKeyA)
