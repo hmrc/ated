@@ -31,7 +31,7 @@ import org.scalatestplus.play.PlaySpec
 import org.scalatestplus.play.guice.GuiceOneServerPerSuite
 import play.api.libs.json.{JsValue, Json}
 import play.api.test.Helpers.*
-import repository.{DisposeLiabilityReturnCacheError, DisposeLiabilityReturnCached, DisposeLiabilityReturnMongoRepository}
+import repository.{DisposeLiabilityReturnCached, DisposeLiabilityReturnMongoRepository}
 import uk.gov.hmrc.auth.core.{AuthConnector, Enrolment, EnrolmentIdentifier, Enrolments}
 import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse}
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
