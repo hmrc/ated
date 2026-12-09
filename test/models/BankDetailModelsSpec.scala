@@ -24,8 +24,6 @@ import play.api.libs.json._
 import uk.gov.hmrc.crypto.{Decrypter, Encrypter, SymmetricCryptoFactory}
 import crypto.MongoCryptoProvider
 
-import scala.reflect.ClassManifestFactory.Nothing
-
 class BankDetailModelsSpec extends PlaySpec with GuiceOneServerPerSuite {
 
   private val mongoCrypto: MongoCryptoProvider = app.injector.instanceOf[MongoCryptoProvider]

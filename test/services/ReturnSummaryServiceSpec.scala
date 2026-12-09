@@ -131,8 +131,6 @@ class ReturnSummaryServiceSpec extends PlaySpec with GuiceOneServerPerSuite with
 
       "return SummaryReturnModel with drafts and submitted return when we only have new  - from Mongo DB and ETMP" in new Setup {
 
-        //TODO: if etmp reverts back to numeric, uncomment next line and comment next-to-next
-        //val etmpReturnJson = Json.toJson(etmpReturn)
         val etmpReturnJson: JsValue =
           Json.parse(
             """ {"safeId":"123Safe","organisationName":"ACNE LTD.","periodData":[{"periodKey":"2014",
@@ -168,8 +166,6 @@ class ReturnSummaryServiceSpec extends PlaySpec with GuiceOneServerPerSuite with
 
       "return SummaryReturnModel with drafts and submitted return when we only have new  - from Mongo DB and ETMP (HIP)" in new Setup {
         FeatureSwitch.enable(FeatureSwitch.apply("hipSwitch", true))
-        //TODO: if etmp reverts back to numeric, uncomment next line and comment next-to-next
-        //val etmpReturnJson = Json.toJson(etmpReturn)
         val etmpReturnJson: JsValue =
           Json.parse(
             """ {"safeId":"123Safe","organisationName":"ACNE LTD.","periodData":[{"periodKey":"2014",
@@ -204,9 +200,6 @@ class ReturnSummaryServiceSpec extends PlaySpec with GuiceOneServerPerSuite with
       }
 
       "return SummaryReturnModel with drafts and submitted return when we have new and old returns  - from Mongo DB and ETMP" in new Setup {
-
-        //TODO: if etmp reverts back to numeric, uncomment next line and comment next-to-next
-        //val etmpReturnJson = Json.toJson(etmpReturn)
         val etmpReturnJson: JsValue =
           Json.parse(
             """ {"safeId":"123Safe","organisationName":"ACNE LTD.","periodData":[{"periodKey":"2014",
@@ -254,8 +247,6 @@ class ReturnSummaryServiceSpec extends PlaySpec with GuiceOneServerPerSuite with
 
       "return SummaryReturnModel with drafts and submitted return when we have new and old returns  - from Mongo DB and ETMP (HIP)" in new Setup {
         FeatureSwitch.enable(FeatureSwitch.apply("hipSwitch", true))
-        //TODO: if etmp reverts back to numeric, uncomment next line and comment next-to-next
-        //val etmpReturnJson = Json.toJson(etmpReturn)
         val etmpReturnJson: JsValue =
           Json.parse(
             """ {"safeId":"123Safe","organisationName":"ACNE LTD.","periodData":[{"periodKey":"2014",
