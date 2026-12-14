@@ -16,9 +16,10 @@
 
 package models
 
-import play.api.libs.json.{Format, Json, OFormat}
-import java.time.{ZonedDateTime, ZoneId, LocalDate}
-import uk.gov.hmrc.crypto.{Encrypter, Decrypter}
+import play.api.libs.json.{Format, JsError, JsResult, JsSuccess, JsValue, Json, OFormat, Reads}
+
+import java.time.{LocalDate, ZoneId, ZonedDateTime}
+import uk.gov.hmrc.crypto.{Decrypter, Encrypter}
 import play.api.libs.json.Reads.*
 import play.api.libs.json.Writes.*
 
@@ -65,9 +66,11 @@ case class DisposeLiabilityReturn(atedRefNo: String,
                                   timeStamp: ZonedDateTime = ZonedDateTime.now(ZoneId.of("UTC")))
 
 object DisposeLiabilityReturn {
+
   def formats(using crypto: Encrypter with Decrypter): OFormat[DisposeLiabilityReturn] = {
     given disposeLiabilityFormat: OFormat[DisposeLiability] = DisposeLiability.formats
     given bankDetailsModelFormat: Format[BankDetailsModel] = BankDetailsModel.format
+
 
     Json.format[DisposeLiabilityReturn]
   }

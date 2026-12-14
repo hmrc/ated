@@ -1,0 +1,319 @@
+[{
+  "_id": {
+    "$oid": "6b005f1f4fe3da3d3e3b7491"
+  },
+  "atedRefNo": "XN1200000100001",
+  "id": "123456789026",
+  "formBundleReturn": {
+    "periodKey": "2017",
+    "propertyDetails": {
+      "titleNumber": "XS77732",
+      "address": {
+        "addressLine1": "332 Menlove Ave",
+        "addressLine2": "Liverpool",
+        "postalCode": "L25 7SA",
+        "countryCode": "GB"
+      },
+      "additionalDetails": "additional additional"
+    },
+    "dateOfAcquisition": "2015-10-10",
+    "valueAtAcquisition": 899000,
+    "dateOfValuation": "2016-10-10",
+    "localAuthorityCode": "1234",
+    "professionalValuation": true,
+    "taxAvoidanceScheme": "12345678",
+    "taxAvoidancePromoterReference": "12345679",
+    "ninetyDayRuleApplies": true,
+    "dateOfSubmission": "2017-10-02",
+    "liabilityAmount": 9375.12,
+    "paymentReference": "abc456def123gh",
+    "lineItem": [
+      {
+        "propertyValue": 899000,
+        "dateFrom": "2017-04-01",
+        "dateTo": "2017-09-30",
+        "type": "Liability"
+      },
+      {
+        "propertyValue": 899000,
+        "dateFrom": "2017-10-01",
+        "dateTo": "2018-03-31",
+        "type": "Relief",
+        "reliefDescription": "Property rental businesses"
+      }
+    ]
+  },
+  "disposeLiability": {
+    "dateOfDisposal": "2017-05-12",
+    "periodKey": 2017
+  },
+  "bankDetails": {
+    "hasBankDetails": true,
+    "bankDetails": {
+      "hasUKBankAccount": true
+    },
+    "protectedBankDetails": {
+      "hasUKBankAccount": "85Iz00DnX330itjjPYIHm8fK/d3fEkbzvHfJLo2CDE/DzxRB",
+      "accountName": "ef/aSX86VLjtPT0FpxakLC7sKNseOvpvcgBa0ybecQSzTKVydKpBog==",
+      "accountNumber": "RNKFVvPMof9q/XclDp31lxGmixyi0x1ureyoy8ofD/IYYCkNiD8mMosQ",
+      "sortCode": "T/HehxuVXzGWkbJkhI29Bw9oJmQWhDJVhEPwttwGJbUKT3r9yIN1rIskV7eadEza4Sm2pNUoyU0OYa+MR3oX0AdnLnxMamRdqCZSm8+TINoOpLwY0TO7lf8sPzUMMg=="
+    }
+  },
+  "timeStamp": {
+    "$date": "2026-11-20T16:51:27.495Z"
+  }
+},{
+  "_id": {
+    "$oid": "6b200d98ac03593179c7570f"
+  },
+  "atedRefNo": "XN1200000100011",
+  "id": "123456789031",
+  "formBundleReturn": {
+    "periodKey": "2017",
+    "propertyDetails": {
+      "titleNumber": "XS77732",
+      "address": {
+        "addressLine1": "332 Menlove Ave",
+        "addressLine2": "Liverpool",
+        "postalCode": "L25 7SA",
+        "countryCode": "GB"
+      },
+      "additionalDetails": "additional additional"
+    },
+    "dateOfAcquisition": "2015-10-10",
+    "valueAtAcquisition": 899000,
+    "dateOfValuation": "2016-10-10",
+    "localAuthorityCode": "1234",
+    "professionalValuation": true,
+    "taxAvoidanceScheme": "12345678",
+    "taxAvoidancePromoterReference": "12345679",
+    "ninetyDayRuleApplies": true,
+    "dateOfSubmission": "2017-10-02",
+    "liabilityAmount": 9375.12,
+    "paymentReference": "abc456def123gh",
+    "lineItem": [
+      {
+        "propertyValue": 899000,
+        "dateFrom": "2017-04-01",
+        "dateTo": "2017-09-30",
+        "type": "Liability"
+      },
+      {
+        "propertyValue": 899000,
+        "dateFrom": "2017-10-01",
+        "dateTo": "2018-03-31",
+        "type": "Relief",
+        "reliefDescription": "Property rental businesses"
+      }
+    ]
+  },
+  "disposeLiability": {
+    "dateOfDisposal": "2017-05-12",
+    "periodKey": 2017
+  },
+  "bankDetails": {
+    "hasBankDetails": true,
+    "bankDetails": {
+      "hasUKBankAccount": true
+    },
+    "protectedBankDetails": {
+      "hasUKBankAccount": "85Iz00DnX330itjjPYIHm8fK/d3fEkbzvHfJLo2CDE/DzxRB",
+      "accountName": "ef/aSX86VLjtPT0FpxakLC7sKNseOvpvcgBa0ybecQSzTKVydKpBog==",
+      "accountNumber": "RNKFVvPMof9q/XclDp31lxGmixyi0x1ureyoy8ofD/IYYCkNiD8mMosQ",
+      "sortCode": "T/HehxuVXzGWkbJkhI29Bw9oJmQWhDJVhEPwttwGJbUKT3r9yIN1rIskV7eadEza4Sm2pNUoyU0OYa+MR3oX0AdnLnxMamRdqCZSm8+TINoOpLwY0TO7lf8sPzUMMg=="
+    }
+  },
+  "timeStamp":
+    "2026-11-20T16:51:27.495Z"
+
+},
+ {
+   "_id": {
+     "$oid": "6b200db0ac03593179c7570f"
+   },
+   "atedRefNo": "XN1200000100001",
+   "id": "123456789028",
+   "formBundleReturn": {
+     "periodKey": "2017",
+     "propertyDetails": {
+       "titleNumber": "XS77732",
+       "address": {
+         "addressLine1": "332 Menlove Ave",
+         "addressLine2": "Liverpool",
+         "postalCode": "L25 7SA",
+         "countryCode": "GB"
+       },
+       "additionalDetails": "additional additional"
+     },
+     "dateOfAcquisition": "2015-10-10",
+     "valueAtAcquisition": 899000,
+     "dateOfValuation": "2016-10-10",
+     "localAuthorityCode": "1234",
+     "professionalValuation": true,
+     "taxAvoidanceScheme": "12345678",
+     "taxAvoidancePromoterReference": "12345679",
+     "ninetyDayRuleApplies": true,
+     "dateOfSubmission": "2017-10-02",
+     "liabilityAmount": 9375.12,
+     "paymentReference": "abc456def123gh",
+     "lineItem": [
+       {
+         "propertyValue": 899000,
+         "dateFrom": "2017-04-01",
+         "dateTo": "2017-09-30",
+         "type": "Liability"
+       },
+       {
+         "propertyValue": 899000,
+         "dateFrom": "2017-10-01",
+         "dateTo": "2018-03-31",
+         "type": "Relief",
+         "reliefDescription": "Property rental businesses"
+       }
+     ]
+   },
+   "disposeLiability": {
+     "dateOfDisposal": "2017-05-12",
+     "periodKey": 2017
+   },
+   "bankDetails": {
+     "hasBankDetails": true,
+     "bankDetails": {
+       "hasUKBankAccount": true
+     },
+     "protectedBankDetails": {
+       "hasUKBankAccount": "85Iz00DnX330itjjPYIHm8fK/d3fEkbzvHfJLo2CDE/DzxRB",
+       "accountName": "ef/aSX86VLjtPT0FpxakLC7sKNseOvpvcgBa0ybecQSzTKVydKpBog==",
+       "accountNumber": "RNKFVvPMof9q/XclDp31lxGmixyi0x1ureyoy8ofD/IYYCkNiD8mMosQ",
+       "sortCode": "T/HehxuVXzGWkbJkhI29Bw9oJmQWhDJVhEPwttwGJbUKT3r9yIN1rIskV7eadEza4Sm2pNUoyU0OYa+MR3oX0AdnLnxMamRdqCZSm8+TINoOpLwY0TO7lf8sPzUMMg=="
+     }
+   },
+   "timeStamp": null
+ },
+ {
+   "_id": {
+     "$oid": "6b200e04ac03593179c75711"
+   },
+   "atedRefNo": "XN1200000100001",
+   "id": "123456789029",
+   "formBundleReturn": {
+     "periodKey": "2017",
+     "propertyDetails": {
+       "titleNumber": "XS77732",
+       "address": {
+         "addressLine1": "332 Menlove Ave",
+         "addressLine2": "Liverpool",
+         "postalCode": "L25 7SA",
+         "countryCode": "GB"
+       },
+       "additionalDetails": "additional additional"
+     },
+     "dateOfAcquisition": "2015-10-10",
+     "valueAtAcquisition": 899000,
+     "dateOfValuation": "2016-10-10",
+     "localAuthorityCode": "1234",
+     "professionalValuation": true,
+     "taxAvoidanceScheme": "12345678",
+     "taxAvoidancePromoterReference": "12345679",
+     "ninetyDayRuleApplies": true,
+     "dateOfSubmission": "2017-10-02",
+     "liabilityAmount": 9375.12,
+     "paymentReference": "abc456def123gh",
+     "lineItem": [
+       {
+         "propertyValue": 899000,
+         "dateFrom": "2017-04-01",
+         "dateTo": "2017-09-30",
+         "type": "Liability"
+       },
+       {
+         "propertyValue": 899000,
+         "dateFrom": "2017-10-01",
+         "dateTo": "2018-03-31",
+         "type": "Relief",
+         "reliefDescription": "Property rental businesses"
+       }
+     ]
+   },
+   "disposeLiability": {
+     "dateOfDisposal": "2017-05-12",
+     "periodKey": 2017
+   },
+   "bankDetails": {
+     "hasBankDetails": true,
+     "bankDetails": {
+       "hasUKBankAccount": true
+     },
+     "protectedBankDetails": {
+       "hasUKBankAccount": "85Iz00DnX330itjjPYIHm8fK/d3fEkbzvHfJLo2CDE/DzxRB",
+       "accountName": "ef/aSX86VLjtPT0FpxakLC7sKNseOvpvcgBa0ybecQSzTKVydKpBog==",
+       "accountNumber": "RNKFVvPMof9q/XclDp31lxGmixyi0x1ureyoy8ofD/IYYCkNiD8mMosQ",
+       "sortCode": "T/HehxuVXzGWkbJkhI29Bw9oJmQWhDJVhEPwttwGJbUKT3r9yIN1rIskV7eadEza4Sm2pNUoyU0OYa+MR3oX0AdnLnxMamRdqCZSm8+TINoOpLwY0TO7lf8sPzUMMg=="
+     }
+   },
+   "timeStamp": ""
+ },
+ {
+   "_id": {
+     "$oid": "6b200e3fac03593179c75712"
+   },
+   "atedRefNo": "XN1200000100001",
+   "id": "123456789030",
+   "formBundleReturn": {
+     "periodKey": "2017",
+     "propertyDetails": {
+       "titleNumber": "XS77732",
+       "address": {
+         "addressLine1": "332 Menlove Ave",
+         "addressLine2": "Liverpool",
+         "postalCode": "L25 7SA",
+         "countryCode": "GB"
+       },
+       "additionalDetails": "additional additional"
+     },
+     "dateOfAcquisition": "2015-10-10",
+     "valueAtAcquisition": 899000,
+     "dateOfValuation": "2016-10-10",
+     "localAuthorityCode": "1234",
+     "professionalValuation": true,
+     "taxAvoidanceScheme": "12345678",
+     "taxAvoidancePromoterReference": "12345679",
+     "ninetyDayRuleApplies": true,
+     "dateOfSubmission": "2017-10-02",
+     "liabilityAmount": 9375.12,
+     "paymentReference": "abc456def123gh",
+     "lineItem": [
+       {
+         "propertyValue": 899000,
+         "dateFrom": "2017-04-01",
+         "dateTo": "2017-09-30",
+         "type": "Liability"
+       },
+       {
+         "propertyValue": 899000,
+         "dateFrom": "2017-10-01",
+         "dateTo": "2018-03-31",
+         "type": "Relief",
+         "reliefDescription": "Property rental businesses"
+       }
+     ]
+   },
+   "disposeLiability": {
+     "dateOfDisposal": "2017-05-12",
+     "periodKey": 2017
+   },
+   "bankDetails": {
+     "hasBankDetails": true,
+     "bankDetails": {
+       "hasUKBankAccount": true
+     },
+     "protectedBankDetails": {
+       "hasUKBankAccount": "85Iz00DnX330itjjPYIHm8fK/d3fEkbzvHfJLo2CDE/DzxRB",
+       "accountName": "ef/aSX86VLjtPT0FpxakLC7sKNseOvpvcgBa0ybecQSzTKVydKpBog==",
+       "accountNumber": "RNKFVvPMof9q/XclDp31lxGmixyi0x1ureyoy8ofD/IYYCkNiD8mMosQ",
+       "sortCode": "T/HehxuVXzGWkbJkhI29Bw9oJmQWhDJVhEPwttwGJbUKT3r9yIN1rIskV7eadEza4Sm2pNUoyU0OYa+MR3oX0AdnLnxMamRdqCZSm8+TINoOpLwY0TO7lf8sPzUMMg=="
+     }
+   }
+ }
+ ]
+

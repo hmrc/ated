@@ -27,7 +27,7 @@ import uk.gov.hmrc.play.bootstrap.auth.DefaultAuthConnector
 import play.api.inject.{bind => playBind}
 
 class ServiceBindings extends Module {
-  override def bindings(environment: Environment, configuration: Configuration): Seq[Binding[_]] =
+override def bindings(environment: Environment, configuration: Configuration): Seq[Binding[_]] = {
     Seq(
       playBind(classOf[LockRepositoryProvider]).to[DefaultLockRepositoryProvider].eagerly(),
       playBind(classOf[AuthConnector]).to(classOf[DefaultAuthConnector]),
@@ -46,8 +46,9 @@ class ServiceBindings extends Module {
       playBind(classOf[ReliefsService]).to(classOf[ReliefsServiceImpl]),
       playBind(classOf[ReturnSummaryService]).to(classOf[ReturnSummaryServiceImpl]),
       playBind(classOf[SubscriptionDataService]).to(classOf[SubscriptionDataServiceImpl]),
-      playBind(classOf[DisposeLiabilityReturnMongoWrapper]).to(classOf[DisposeLiabilityReturnMongoWrapperImpl]),
+      playBind(classOf[DisposeLiabilityReturnMongoWrapper]).to(classOf[DisposeLiabilityReturnMongoWrapperImpl]).eagerly(),
       playBind(classOf[PropertyDetailsMongoWrapper]).to(classOf[PropertyDetailsMongoWrapperImpl]),
       playBind(classOf[ReliefsMongoWrapper]).to(classOf[ReliefsMongoWrapperImpl])
     )
+}
 }
