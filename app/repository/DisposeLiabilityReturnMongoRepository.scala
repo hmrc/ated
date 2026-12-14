@@ -20,20 +20,26 @@ import crypto.MongoCryptoProvider
 import metrics.{MetricsEnum, ServiceMetrics}
 import models.DisposeLiabilityReturn
 
-import java.time.{ZoneId, ZonedDateTime}
-import org.mongodb.scala.model.Filters.{equal, _}
+import java.time.{Instant, ZoneId, ZonedDateTime}
+import org.mongodb.scala.model.Filters.{equal, *}
 import org.mongodb.scala.model.Indexes.ascending
-import org.mongodb.scala.model.{IndexModel, IndexOptions, ReplaceOptions}
+import org.mongodb.scala.model.{Filters, IndexModel, IndexOptions, ReplaceOptions}
 import play.api.Logging
 import uk.gov.hmrc.crypto.{Decrypter, Encrypter}
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.play.json.{Codecs, PlayMongoRepository}
+import uk.gov.hmrc.mongo.lock.{LockService, MongoLockRepository}
 import uk.gov.hmrc.mdc.Mdc.preservingMdc
 import models.mongo.MongoDateTimeFormats
+import uk.gov.hmrc.mdc.Mdc
+import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.duration.{Duration, SECONDS}
+
 
 sealed trait DisposeLiabilityReturnCache
 case object DisposeLiabilityReturnCached extends DisposeLiabilityReturnCache
@@ -46,28 +52,32 @@ case object DisposeLiabilityReturnDeleteError extends DisposeLiabilityReturnDele
 trait DisposeLiabilityReturnMongoRepository extends PlayMongoRepository[DisposeLiabilityReturn] {
   def cacheDisposeLiabilityReturns(disposeLiabilityReturn: DisposeLiabilityReturn): Future[DisposeLiabilityReturnCache]
   def fetchDisposeLiabilityReturns(atedRefNo: String): Future[Seq[DisposeLiabilityReturn]]
+  def deleteOlderDrafts(): Future[Option[Unit]]
   def metrics: ServiceMetrics
 }
 
 @Singleton
 class DisposeLiabilityReturnMongoWrapperImpl @Inject()(val mongo: MongoComponent,
-                                                       val serviceMetrics: ServiceMetrics, val mongoCrypto: MongoCryptoProvider)(
-  using val ec: ExecutionContext) extends DisposeLiabilityReturnMongoWrapper
+                                                       val serviceMetrics: ServiceMetrics, val mongoCrypto: MongoCryptoProvider, val lockRepository: MongoLockRepository, override val servicesConfig: ServicesConfig)(
+  using val ec: ExecutionContext) extends DisposeLiabilityReturnMongoWrapper with Logging
 
 trait DisposeLiabilityReturnMongoWrapper {
   given ec: ExecutionContext
   val mongo: MongoComponent
   val serviceMetrics: ServiceMetrics
   val mongoCrypto: MongoCryptoProvider
+  val lockRepository: MongoLockRepository
+  given servicesConfig: ServicesConfig
   given cryptoProvider: (Encrypter & Decrypter) = mongoCrypto.gcmCrypto
 
-  private lazy val disposeLiabilityReturnRepository = new DisposeLiabilityReturnRepository(mongo, serviceMetrics)
-
+  private lazy val disposeLiabilityReturnRepository = new DisposeLiabilityReturnRepository(mongo, serviceMetrics, lockRepository)
+  disposeLiabilityReturnRepository.findOlderDrafts()
+  disposeLiabilityReturnRepository.deleteOlderDrafts()
   def apply(): DisposeLiabilityReturnMongoRepository = disposeLiabilityReturnRepository
 }
 
-class DisposeLiabilityReturnRepository(mongo: MongoComponent, val metrics: ServiceMetrics)
-                                                   (using crypto: Encrypter with Decrypter, ec: ExecutionContext)
+  class DisposeLiabilityReturnRepository(mongo: MongoComponent, val metrics: ServiceMetrics, val lockRepository: MongoLockRepository)
+                                                   (using crypto: Encrypter with Decrypter, ec: ExecutionContext, sc: ServicesConfig)
   extends PlayMongoRepository[DisposeLiabilityReturn](
     collectionName = "disposeLiabilityReturns",
     mongoComponent = mongo,
@@ -81,8 +91,7 @@ class DisposeLiabilityReturnRepository(mongo: MongoComponent, val metrics: Servi
     extraCodecs = Seq(Codecs.playFormatCodec(MongoDateTimeFormats.tolerantDateTimeFormat)),
     replaceIndexes = true
   ) with DisposeLiabilityReturnMongoRepository with Logging {
-
-  def cacheDisposeLiabilityReturns(disposeLiabilityReturn: DisposeLiabilityReturn): Future[DisposeLiabilityReturnCache] = {
+   def cacheDisposeLiabilityReturns(disposeLiabilityReturn: DisposeLiabilityReturn): Future[DisposeLiabilityReturnCache] = {
     val timerContext = metrics.startTimer(MetricsEnum.RepositoryInsertDispLiability)
     val query = and(equal("atedRefNo", disposeLiabilityReturn.atedRefNo), equal("id", disposeLiabilityReturn.id))
     val disposeLiabilityReturnTimestampUpdate = disposeLiabilityReturn.copy(timeStamp = ZonedDateTime.now(ZoneId.of("UTC")))
@@ -109,7 +118,7 @@ class DisposeLiabilityReturnRepository(mongo: MongoComponent, val metrics: Servi
     )
   }
 
-  def fetchDisposeLiabilityReturns(atedRefNo: String): Future[Seq[DisposeLiabilityReturn]] = {
+   def fetchDisposeLiabilityReturns(atedRefNo: String): Future[Seq[DisposeLiabilityReturn]] = {
     val timerContext = metrics.startTimer(MetricsEnum.RepositoryFetchDispLiability)
     val query = equal("atedRefNo", atedRefNo)
 
@@ -123,4 +132,64 @@ class DisposeLiabilityReturnRepository(mongo: MongoComponent, val metrics: Servi
 
     result map { _.toSeq.flatten}
   }
+
+    def findOlderDrafts(): Future[Option[Unit]] = {
+
+      logger.info(s"findOlderDrafts feature switch is set to ${utils.ATEDFeatureSwitches.findOlderDrafts().enabled}")
+
+      if (utils.ATEDFeatureSwitches.findOlderDrafts().enabled) {
+
+          Mdc.preservingMdc {
+            val sixtyDaysAgo = Instant.now().minus(60, ChronoUnit.DAYS)
+            val draftsNewerThanSixtyDays = Filters.gte("timeStamp", sixtyDaysAgo)
+            val everyOtherDrafts = Filters.not(draftsNewerThanSixtyDays)
+            collection
+              .countDocuments(everyOtherDrafts)
+              .toFuture()
+              .map {
+                count => logger.info(s"The no of documents that are to be Deleted $count older drafts from $collectionName")
+                  Some(())
+              }
+          }
+      } else {
+        Future(None)
+      }
+    }
+
+   val LockId = "delete-old-drafts"
+   val LockTtl = Duration(30, SECONDS)
+
+   private val lockKeeper =
+    LockService(
+      lockRepository = lockRepository,
+      lockId = LockId,
+      ttl = LockTtl
+    )
+   def deleteOlderDrafts(): Future[Option[Unit]] = {
+
+    logger.info(s"deleteOlderDrafts feature switch is set to ${utils.ATEDFeatureSwitches.deleteOlderDrafts().enabled}")
+
+    if (utils.ATEDFeatureSwitches.deleteOlderDrafts().enabled) {
+      lockKeeper.withLock {
+        Mdc.preservingMdc {
+          val sixtyDaysAgo = Instant.now().minus(60, ChronoUnit.DAYS)
+          val draftsNewerThanSixtyDays = Filters.gte("timeStamp", sixtyDaysAgo)
+          val everyOtherDrafts = Filters.not(draftsNewerThanSixtyDays)
+          collection
+            .deleteMany(everyOtherDrafts)
+            .toFutureOption()
+            .map {
+              case Some(result) => logger.warn(s"Deleted ${result.getDeletedCount} older drafts from $collectionName")
+              case None => logger.warn(s"Error attempting to delete older drafts from $collectionName")
+            }
+        }.recover {
+          case e: Exception => logger.warn(s"Unable to obtain lock: $LockId failed with ${e.getMessage}")
+        }
+      }
+    }else {
+      Future(None)
+    }
+  }
+
+
 }
