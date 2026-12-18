@@ -19,27 +19,79 @@ package repository
 import crypto.MongoCryptoProvider
 import metrics.ServiceMetrics
 import models.DisposeLiabilityReturn
+import org.mongodb.scala.{MongoCollection, SingleObservableFuture}
+import org.mongodb.scala.bson.collection.immutable.Document
+import org.scalatest.matchers.should.Matchers.shouldBe
 import org.scalatestplus.mockito.MockitoSugar.mock
 import org.scalatestplus.play.PlaySpec
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
+import play.api.libs.json.Format.GenericFormat
+import play.api.libs.json.OFormat.oFormatFromReadsAndOWrites
+import play.api.libs.json.{JsArray, JsObject,  JsValue, Json, OFormat, Reads}
 import uk.gov.hmrc.crypto.{Decrypter, Encrypter}
-import uk.gov.hmrc.mongo.test.DefaultPlayMongoRepositorySupport
+import uk.gov.hmrc.mongo.test.{DefaultPlayMongoRepositorySupport, MongoSupport}
+import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
+import uk.gov.hmrc.mongo.CurrentTimestampSupport
+import uk.gov.hmrc.mongo.lock.MongoLockRepository
+import utils.ATEDFeatureSwitches.deleteOlderDrafts
 
+
+import scala.concurrent.duration.Duration
 import scala.concurrent.ExecutionContext
+import scala.reflect.io.File
+import scala.concurrent.Await.result as awaitResult
 
-
-private class DisposeLiabilityReturnMongoRepositoryTest extends PlaySpec with GuiceOneAppPerSuite with DefaultPlayMongoRepositorySupport[DisposeLiabilityReturn] {
+private class DisposeLiabilityReturnMongoRepositoryTest extends PlaySpec with GuiceOneAppPerSuite with MongoSupport {
   private val mongoCrypto: MongoCryptoProvider = app.injector.instanceOf[MongoCryptoProvider]
-
+  private lazy val lockRepository = new MongoLockRepository(mongoComponent, new CurrentTimestampSupport())
+  given mockServicesConfig: ServicesConfig = mock[ServicesConfig]
   given crypto: (Encrypter & Decrypter) = mongoCrypto.gcmCrypto
   given ExecutionContext = scala.concurrent.ExecutionContext.Implicits.global
-
-  override protected val repository: DisposeLiabilityReturnRepository = new DisposeLiabilityReturnRepository(mongoComponent, metrics = mock[ServiceMetrics])
+  given OFormat[DisposeLiabilityReturn] = DisposeLiabilityReturn.formats
+  private lazy  val repository: DisposeLiabilityReturnRepository = new DisposeLiabilityReturnRepository(mongoComponent, metrics = mock[ServiceMetrics], lockRepository)
 
   "ChangeLiabilityReturnRepository" must {
 
     "have a ttl index defined" in {
       // automatically tested by DefaultPlayMongoRepositorySupport
     }
+    "calling deleteOlderDrafts" should {
+
+      "not to delete older drafts if feature switch is disabled" in {
+        val disposeLiabilityReturnDataFile = File("test/datasource/DisposeLiabilityInsertData.json")
+        val jsonFormatDrafts: JsValue = Json.parse(disposeLiabilityReturnDataFile.slurp())
+        val jsonSeq: Seq[JsObject] =
+          jsonFormatDrafts.as[JsArray].value.map(_.as[JsObject]).toSeq
+        val documents = jsonSeq.map(obj => Document(obj.toString()))
+        val rawCollection: MongoCollection[Document] =
+          repository.collection.withDocumentClass[Document]()
+
+        awaitResult(rawCollection.insertMany(documents).toFuture(), Duration(30, "seconds"))
+        awaitResult(repository.collection.countDocuments().toFuture(), Duration(30, "seconds")) shouldBe jsonSeq.size
+        utils.FeatureSwitch.disable(deleteOlderDrafts())
+        repository.deleteOlderDrafts()
+        awaitResult(repository.collection.countDocuments().toFuture(), Duration(30, "seconds")) shouldBe jsonSeq.size
+        awaitResult(repository.collection.deleteMany(Document()).toFuture(), Duration(30, "seconds"))
+      }
+      
+      "delete older drafts if feature switch is enabled" in {
+        val disposeLiabilityReturnDataFile = File("test/datasource/DisposeLiabilityInsertData.json")
+        val jsonFormatDrafts: JsValue = Json.parse(disposeLiabilityReturnDataFile.slurp())
+        val jsonSeq: Seq[JsObject] =
+          jsonFormatDrafts.as[JsArray].value.map(_.as[JsObject]).toSeq
+        val documents = jsonSeq.map(obj => Document(Json.stringify(obj)))
+        val rawCollection: MongoCollection[Document] =
+          repository.collection.withDocumentClass[Document]()
+
+        awaitResult(rawCollection.insertMany(documents).toFuture(),  Duration(30, "seconds"))
+        awaitResult(repository.collection.countDocuments().toFuture(),  Duration(30, "seconds")) shouldBe jsonSeq.size
+        utils.FeatureSwitch.enable(deleteOlderDrafts())
+        awaitResult(repository.deleteOlderDrafts(),  Duration(30, "seconds"))
+        awaitResult(repository.collection.countDocuments().toFuture(),  Duration(30, "seconds")) shouldBe 1
+      }
+
+
+    }
   }
+  
 }
