@@ -61,7 +61,7 @@ trait PropertyDetailsMongoWrapper {
   val mongo: MongoComponent
   val serviceMetrics: ServiceMetrics
   val mongoCrypto: MongoCryptoProvider
-  given cryptoProvider: (Encrypter & Decrypter) = mongoCrypto.gcmCrypto
+  given compositeCrypto: (Encrypter & Decrypter) = mongoCrypto.crypto
   private lazy val propertyDetailsRepository = new PropertyDetailsReactiveMongoRepository(mongo, serviceMetrics)
 
   def apply(): PropertyDetailsMongoRepository = propertyDetailsRepository
