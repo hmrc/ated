@@ -59,7 +59,7 @@ trait DisposeLiabilityReturnMongoWrapper {
   val mongo: MongoComponent
   val serviceMetrics: ServiceMetrics
   val mongoCrypto: MongoCryptoProvider
-  given cryptoProvider: (Encrypter & Decrypter) = mongoCrypto.gcmCrypto
+  given compositeCrypto: (Encrypter & Decrypter) = mongoCrypto.crypto
 
   private lazy val disposeLiabilityReturnRepository = new DisposeLiabilityReturnRepository(mongo, serviceMetrics)
 
