@@ -21,6 +21,7 @@ import connectors.{EtmpReturnsConnector, HipReturnsConnector}
 import javax.inject.Inject
 import models.*
 import play.api.http.Status.*
+import play.api.libs.json.{JsError, JsSuccess}
 import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse}
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 import utils.ATEDFeatureSwitches
@@ -109,11 +110,16 @@ trait ReturnSummaryService {
     val liabilityDraftsFuture = propertyDetailsService.retrieveDraftPropertyDetails(atedRef)
     val disposeLiabilityDraftsFuture = disposeLiabilityReturnService.retrieveDraftDisposeLiabilityReturns(atedRef)
 
-    def extractEtmpReturns(etmpResponse: HttpResponse): Option[EtmpGetReturnsResponse] = {
+    def extractEtmpReturns(etmpResponse: HttpResponse): Either[Exception, Option[EtmpGetReturnsResponse]] = {
       etmpResponse.status match {
-        case OK        => etmpResponse.json.asOpt[EtmpGetReturnsResponse]
-        case NOT_FOUND => None
-        case _         => None
+        case OK =>
+          val etmpData = etmpResponse.json.validate[EtmpGetReturnsResponse]
+          etmpData match {
+            case JsSuccess(value, path) => Right(Some(value))
+            case JsError(errors) => Left(throw new Exception("Could not parse ETMP data"))
+          }
+        case NOT_FOUND => Right(None)
+        case status => Left(throw new Exception(s"Unexpected response from ETMP: $status"))
       }
     }
     for {
@@ -125,8 +131,8 @@ trait ReturnSummaryService {
       val allDraftReturns = createDraftReturns(reliefDrafts, liabilityDrafts, disposeLiabilityDrafts)
       val etmpReturns = extractEtmpReturns(etmpReturnsResponse)
       etmpReturns match {
-        case Some(x) => createSubmittedReturnsFromEtmpAndDraft(x, allDraftReturns)
-        case None =>
+        case Right(Some(x)) => createSubmittedReturnsFromEtmpAndDraft(x, allDraftReturns)
+        case _ =>
           val draftReturnsPeriods = allDraftReturns.map(_.periodKey)
           val allPeriodsInSeq = draftReturnsPeriods
           if (allPeriodsInSeq.nonEmpty) {
