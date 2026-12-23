@@ -21,7 +21,9 @@ import connectors.{EtmpReturnsConnector, HipReturnsConnector}
 import javax.inject.Inject
 import models.*
 import play.api.http.Status.*
-import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse}
+import play.api.i18n.Lang.logger
+import play.api.libs.json.{JsError, JsSuccess}
+import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, InternalServerException}
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 import utils.ATEDFeatureSwitches
 import utils.AtedConstants.*
@@ -109,11 +111,18 @@ trait ReturnSummaryService {
     val liabilityDraftsFuture = propertyDetailsService.retrieveDraftPropertyDetails(atedRef)
     val disposeLiabilityDraftsFuture = disposeLiabilityReturnService.retrieveDraftDisposeLiabilityReturns(atedRef)
 
-    def extractEtmpReturns(etmpResponse: HttpResponse): Option[EtmpGetReturnsResponse] = {
+    def extractEtmpReturns(etmpResponse: HttpResponse, atedRef: String):  Either[Exception, Option[EtmpGetReturnsResponse]] ={
       etmpResponse.status match {
-        case OK        => etmpResponse.json.asOpt[EtmpGetReturnsResponse]
-        case NOT_FOUND => None
-        case _         => None
+        case OK =>
+          val etmpData = etmpResponse.json.validate[EtmpGetReturnsResponse]
+          etmpData match {
+            case JsSuccess(value, path) => Right(Some(value))
+            case JsError(errors) => Left(InternalServerException(s"Could not parse ETMP data: $errors"))
+          }
+        case NOT_FOUND =>
+          logger.warn(s"No data found in ETMP for $atedRef")
+          Right(None)
+        case status => Left(InternalServerException(s"Unexpected response from ETMP: $status for atedRef: $atedRef"))
       }
     }
     for {
@@ -123,10 +132,10 @@ trait ReturnSummaryService {
       disposeLiabilityDrafts <- disposeLiabilityDraftsFuture
     } yield {
       val allDraftReturns = createDraftReturns(reliefDrafts, liabilityDrafts, disposeLiabilityDrafts)
-      val etmpReturns = extractEtmpReturns(etmpReturnsResponse)
+      val etmpReturns = extractEtmpReturns(etmpReturnsResponse, atedRef)
       etmpReturns match {
-        case Some(x) => createSubmittedReturnsFromEtmpAndDraft(x, allDraftReturns)
-        case None =>
+        case Right(Some(x)) => createSubmittedReturnsFromEtmpAndDraft(x, allDraftReturns)
+        case _ =>
           val draftReturnsPeriods = allDraftReturns.map(_.periodKey)
           val allPeriodsInSeq = draftReturnsPeriods
           if (allPeriodsInSeq.nonEmpty) {
