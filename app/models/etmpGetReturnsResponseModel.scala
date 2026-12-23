@@ -18,7 +18,7 @@ package models
 
 import java.time.LocalDate
 import play.api.libs.functional.syntax.*
-import play.api.libs.json.{JsPath, Json, OFormat, OWrites, Reads}
+import play.api.libs.json.{JsError, JsNumber, JsPath, JsString, JsSuccess, Json, OFormat, OWrites, Reads}
 import play.api.libs.json.Writes.*
 import play.api.libs.json.Reads.*
 
@@ -31,19 +31,6 @@ case class EtmpReturn(formBundleNumber: String,
                       changeAllowed: Boolean)
 
 object EtmpReturn {
-
-/*  implicit val reads: Reads[EtmpReturn] = (
-    (JsPath \ "formBundleNumber").read[String] and
-      (JsPath \ "dateOfSubmission").read[LocalDate] and
-      (JsPath \ "dateFrom").read[LocalDate] and
-      (JsPath \ "dateTo").read[LocalDate] and
-      //because ETMP returns padded with spaces
-      (JsPath \ "liabilityAmount").read[String].map(a => BigDecimal(a.trim.replaceAll("\\s+", ""))) and
-      (JsPath \ "paymentReference").read[String] and
-      (JsPath \ "changeAllowed").read[Boolean]
-    ) (EtmpReturn.apply _)
-
-  implicit val writes = Json.writes[EtmpReturn]*/
    given formats: OFormat[EtmpReturn] = Json.format[EtmpReturn]
 }
 
@@ -54,7 +41,20 @@ case class EtmpPropertySummary(contractObject: String,
                                `return`: Seq[EtmpReturn])
 
 object EtmpPropertySummary {
-  given formats: OFormat[EtmpPropertySummary] = Json.format[EtmpPropertySummary]
+  private val stringOrNumberReads: Reads[String] = Reads {
+    case JsString(string) => JsSuccess(string)
+    case JsNumber(number) => JsSuccess(number.bigDecimal.toPlainString)
+    case _ => JsError("error parsing address field.  Not a String or Number")
+
+  }
+  given reads: Reads[EtmpPropertySummary] = (
+    (JsPath \ "contractObject").read[String] and
+      (JsPath \ "titleNumber").readNullable[String] and
+      (JsPath \ "addressLine1").read(stringOrNumberReads) and
+      (JsPath \ "addressLine2").read(stringOrNumberReads) and
+      (JsPath \ "return").read[Seq[EtmpReturn]]
+    ) (EtmpPropertySummary.apply _)
+  given writes: OWrites[EtmpPropertySummary] = Json.writes[EtmpPropertySummary]
 }
 
 

@@ -198,6 +198,40 @@ class ReturnSummaryServiceSpec extends PlaySpec with GuiceOneServerPerSuite with
         val result: Future[SummaryReturnsModel] = testReturnSummaryService.getFullSummaryReturns(atedRefNo)
         await(result) must be(expected)
       }
+      "return SummaryReturnModel with drafts and submitted return when addressLine1 is returned from ETMP as an Int and not String  - from Mongo DB and ETMP (HIP)" in new Setup {
+        FeatureSwitch.enable(FeatureSwitch.apply("hipSwitch", true))
+        val etmpReturnJson: JsValue =
+          Json.parse(
+            """ {"safeId":"123Safe","organisationName":"ACNE LTD.","periodData":[{"periodKey":"2014",
+              |"returnData":{"reliefReturnSummary":[{"formBundleNumber":"12345","dateOfSubmission":"2014-05-05","relief":"Farmhouses","reliefStartDate":"2014-09-05","reliefEndDate":"2014-10-05"}],
+              |"liabilityReturnSummary":[{"propertySummary":[{"contractObject":"abc","addressLine1":22,"addressLine2":"line2",
+              |"return":[
+              |{"formBundleNumber":"12345","dateOfSubmission":"2014-05-05","dateFrom":"2014-09-05","dateTo":"2014-10-05","liabilityAmount":"1000","paymentReference":"pay-123","changeAllowed":true}
+              |]}]}]}}],"atedBalance":"10000"} """.stripMargin)
+        val relDraft: ReliefsTaxAvoidance = ReliefBuilder.reliefTaxAvoidance(atedRefNo, periodKey)
+        val reliefDrafts: Seq[ReliefsTaxAvoidance] = Seq(relDraft)
+        val propDetails: PropertyDetails = PropertyDetailsBuilder.getPropertyDetails("1")
+        val propDetailsSeq: Seq[PropertyDetails] = Seq(propDetails)
+        val dispLiab: Seq[DisposeLiabilityReturn] = Seq(disposeLiability1)
+
+        val years = 6
+
+        val expected = SummaryReturnsModel(Some(10000), List(PeriodSummaryReturns(2015, List(DraftReturns(2015, "1", "addr1 addr2", None, "Liability")), None),
+          PeriodSummaryReturns(periodKey, List(DraftReturns(periodKey, "123456789012", "line1 line2", None, "Dispose_Liability")),
+            Some(SubmittedReturns(periodKey, List(SubmittedReliefReturns("12345", "Farmhouses", LocalDate.of(2014, 9, 5), LocalDate.of(2014, 10, 5), LocalDate.of(2014, 5, 5), None, None)),
+              List(SubmittedLiabilityReturns("12345", "22 line2", 1000, LocalDate.of(2014, 9, 5), LocalDate.of(2014, 10, 5), LocalDate.of(2014, 5, 5),
+                changeAllowed = true, paymentReference = "pay-123")))))))
+
+        when(mockHipConnector.getSummaryReturns(ArgumentMatchers.eq(atedRefNo), ArgumentMatchers.eq(years))(using ArgumentMatchers.any(), ArgumentMatchers.any()))
+          .thenReturn(Future.successful(HttpResponse(OK, etmpReturnJson, Map.empty[String, Seq[String]])))
+        when(mockPropertyDetailsService.retrieveDraftPropertyDetails(ArgumentMatchers.eq(atedRefNo))).thenReturn(Future.successful(propDetailsSeq))
+        when(mockReliefsService.retrieveDraftReliefs(ArgumentMatchers.eq(atedRefNo))).thenReturn(Future.successful(reliefDrafts))
+        when(mockDisposeLiabilityReturnService.retrieveDraftDisposeLiabilityReturns(ArgumentMatchers.eq(atedRefNo)))
+          .thenReturn(Future.successful(dispLiab))
+
+        val result: Future[SummaryReturnsModel] = testReturnSummaryService.getFullSummaryReturns(atedRefNo)
+        await(result) must be(expected)
+      }
 
       "return SummaryReturnModel with drafts and submitted return when we have new and old returns  - from Mongo DB and ETMP" in new Setup {
         val etmpReturnJson: JsValue =
