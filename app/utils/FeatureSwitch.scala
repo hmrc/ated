@@ -55,6 +55,10 @@ trait ATEDFeatureSwitches {
 
   def hipSwitch()(using config: ServicesConfig): FeatureSwitch = FeatureSwitch.getProperty("hipSwitch")
 
+  def deleteOlderDrafts()(using config: ServicesConfig): FeatureSwitch = FeatureSwitch.getProperty("deleteOlderDrafts")
+
+  def findOlderDrafts()(using config: ServicesConfig): FeatureSwitch = FeatureSwitch.getProperty("findOlderDrafts")
+
   def apply(name: String)(using config: ServicesConfig): Option[FeatureSwitch] = name match {
     case "hipSwitch" => Some(hipSwitch())
     case _ => None

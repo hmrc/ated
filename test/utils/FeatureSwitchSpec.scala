@@ -16,19 +16,49 @@
 
 package utils
 
+import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.play.PlaySpec
+import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
 
 import scala.io.Source
 import scala.util.Using
 
-class FeatureSwitchSpec extends PlaySpec {
+class FeatureSwitchSpec extends PlaySpec with MockitoSugar{
+  given mockServicesConfig: ServicesConfig = mock[ServicesConfig]
 
+  val applicationConfFileContents: String = Using.resource(Source.fromFile("conf/application.conf")) { source => source.getLines().mkString("") }
+  
   "HIP Switch feature flag should be true by default" in {
-    val applicationConfFileContents = Using.resource(Source.fromFile("conf/application.conf")) { source => source.getLines().mkString("") }
-    val hipSwitchFlagSetToTrue = applicationConfFileContents.contains("feature.hipSwitch = true")
+    val hipSwitchFlagSetToTrue = applicationConfFileContents.contains("hipSwitch = true")
 
     withClue("HIP Switch feature flag should be true by default in application.conf:") {
       hipSwitchFlagSetToTrue mustBe true
+    }
+  }
+
+  "findOlderDrafts feature flag should be false by default" in {
+    val findOlderDraftsSetToFalse = applicationConfFileContents.contains("findOlderDrafts = false")
+
+    withClue("findOlderDrafts feature flag should be true by default in application.conf:") {
+      findOlderDraftsSetToFalse mustBe true
+    }
+
+    withClue("FeatureSwitches.findOlderDrafts should return false if environment variable not set") {
+      sys.props.get("feature.findOlderDrafts") mustBe None
+      utils.ATEDFeatureSwitches.findOlderDrafts().enabled mustBe false
+    }
+  }
+
+  "deleteOlderDrafts feature flag should be false by default" in {
+    val deleteOlderDraftsSetToFalse = applicationConfFileContents.contains("deleteOlderDrafts = false")
+
+    withClue("deleteOlderDrafts feature flag should be false by default in application.conf:") {
+      deleteOlderDraftsSetToFalse mustBe true
+    }
+
+    withClue("FeatureSwitches.deleteOlderDrafts should return false if environment variable not set") {
+      sys.props.get("feature.deleteOlderDrafts") mustBe None
+      utils.ATEDFeatureSwitches.deleteOlderDrafts().enabled mustBe false
     }
   }
 }

@@ -20,20 +20,26 @@ import crypto.MongoCryptoProvider
 import metrics.{MetricsEnum, ServiceMetrics}
 import models.DisposeLiabilityReturn
 
-import java.time.{ZoneId, ZonedDateTime}
-import org.mongodb.scala.model.Filters.{equal, _}
+import java.time.{Instant, ZoneId, ZonedDateTime}
+import org.mongodb.scala.model.Filters.*
 import org.mongodb.scala.model.Indexes.ascending
 import org.mongodb.scala.model.{IndexModel, IndexOptions, ReplaceOptions}
 import play.api.Logging
 import uk.gov.hmrc.crypto.{Decrypter, Encrypter}
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.mongo.play.json.{Codecs, PlayMongoRepository}
+import uk.gov.hmrc.mongo.lock.{LockService, MongoLockRepository}
 import uk.gov.hmrc.mdc.Mdc.preservingMdc
 import models.mongo.MongoDateTimeFormats
+import uk.gov.hmrc.mdc.Mdc
+import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
+import utils.ATEDFeatureSwitches
 
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.duration.{Duration, SECONDS}
 
 sealed trait DisposeLiabilityReturnCache
 case object DisposeLiabilityReturnCached extends DisposeLiabilityReturnCache
@@ -51,23 +57,29 @@ trait DisposeLiabilityReturnMongoRepository extends PlayMongoRepository[DisposeL
 
 @Singleton
 class DisposeLiabilityReturnMongoWrapperImpl @Inject()(val mongo: MongoComponent,
-                                                       val serviceMetrics: ServiceMetrics, val mongoCrypto: MongoCryptoProvider)(
-  using val ec: ExecutionContext) extends DisposeLiabilityReturnMongoWrapper
+                                                       val serviceMetrics: ServiceMetrics, val mongoCrypto: MongoCryptoProvider, val lockRepository: MongoLockRepository, override val servicesConfig: ServicesConfig)(
+  using val ec: ExecutionContext) extends DisposeLiabilityReturnMongoWrapper with Logging
 
 trait DisposeLiabilityReturnMongoWrapper {
   given ec: ExecutionContext
+  given compositeCrypto: (Encrypter & Decrypter) = mongoCrypto.crypto
+  given servicesConfig: ServicesConfig
+
   val mongo: MongoComponent
   val serviceMetrics: ServiceMetrics
   val mongoCrypto: MongoCryptoProvider
-  given compositeCrypto: (Encrypter & Decrypter) = mongoCrypto.crypto
+  val lockRepository: MongoLockRepository
 
-  private lazy val disposeLiabilityReturnRepository = new DisposeLiabilityReturnRepository(mongo, serviceMetrics)
+  private lazy val disposeLiabilityReturnRepository = new DisposeLiabilityReturnRepository(mongo, serviceMetrics, lockRepository)
 
   def apply(): DisposeLiabilityReturnMongoRepository = disposeLiabilityReturnRepository
+
+  disposeLiabilityReturnRepository.findOlderDrafts()
+  disposeLiabilityReturnRepository.deleteOlderDrafts()
 }
 
-class DisposeLiabilityReturnRepository(mongo: MongoComponent, val metrics: ServiceMetrics)
-                                                   (using crypto: Encrypter with Decrypter, ec: ExecutionContext)
+class DisposeLiabilityReturnRepository(mongo: MongoComponent, val metrics: ServiceMetrics, lockRepository: MongoLockRepository)
+                                                   (using crypto: Encrypter with Decrypter, ec: ExecutionContext, sc: ServicesConfig)
   extends PlayMongoRepository[DisposeLiabilityReturn](
     collectionName = "disposeLiabilityReturns",
     mongoComponent = mongo,
@@ -123,4 +135,71 @@ class DisposeLiabilityReturnRepository(mongo: MongoComponent, val metrics: Servi
 
     result map { _.toSeq.flatten}
   }
+
+  private val LockIdFindDrafts = "find-old-drafts"
+  private val LockTtlFindDrafts = Duration(30, SECONDS)
+  private val lockKeeperFindDrafts = LockService(
+    lockRepository = lockRepository,
+    lockId = LockIdFindDrafts,
+    ttl = LockTtlFindDrafts
+  )
+
+  private[repository] def findOlderDrafts(): Future[Option[Unit]] = {
+    logger.info(s"findOlderDrafts feature switch is set to ${ATEDFeatureSwitches.findOlderDrafts().enabled}")
+
+    if (ATEDFeatureSwitches.findOlderDrafts().enabled) {
+      lockKeeperFindDrafts.withLock {
+        Mdc.preservingMdc {
+          val sixtyDaysAgo = Instant.now().minus(60, ChronoUnit.DAYS)
+          val draftsNewerThanSixtyDays = gte("timeStamp", sixtyDaysAgo)
+          val everyOtherDrafts = not(draftsNewerThanSixtyDays)
+          collection
+            .countDocuments(everyOtherDrafts)
+            .toFutureOption()
+            .map {
+              case Some(count) => logger.warn(s"Found $count older drafts that can be deleted from collection $collectionName")
+              case None => logger.warn(s"Error attempting to find deletable drafts from $collectionName")
+            }
+        }.recover {
+          case e: Exception => logger.warn(s"Unable to obtain lock: $LockIdFindDrafts failed with ${e.getMessage}")
+        }
+      }
+    } else {
+      Future(None)
+    }
+  }
+
+  private val LockIdDeleteDrafts = "delete-old-drafts"
+  private val LockTtlDeleteDrafts = Duration(30, SECONDS)
+  private val lockKeeper = LockService(
+     lockRepository = lockRepository,
+     lockId = LockIdDeleteDrafts,
+     ttl = LockTtlDeleteDrafts
+  )
+
+  private[repository] def deleteOlderDrafts(): Future[Option[Unit]] = {
+    logger.info(s"deleteOlderDrafts feature switch is set to ${ATEDFeatureSwitches.deleteOlderDrafts().enabled}")
+
+    if (ATEDFeatureSwitches.deleteOlderDrafts().enabled) {
+      lockKeeper.withLock {
+        Mdc.preservingMdc {
+          val sixtyDaysAgo = Instant.now().minus(60, ChronoUnit.DAYS)
+          val draftsNewerThanSixtyDays = gte("timeStamp", sixtyDaysAgo)
+          val everyOtherDrafts = not(draftsNewerThanSixtyDays)
+          collection
+            .deleteMany(everyOtherDrafts)
+            .toFutureOption()
+            .map {
+              case Some(result) => logger.warn(s"Deleted ${result.getDeletedCount} older drafts from $collectionName")
+              case None => logger.warn(s"Error attempting to delete older drafts from $collectionName")
+            }
+        }.recover {
+          case e: Exception => logger.warn(s"Unable to obtain lock: $LockIdDeleteDrafts failed with ${e.getMessage}")
+        }
+      }
+    } else {
+      Future(None)
+    }
+  }
+
 }
